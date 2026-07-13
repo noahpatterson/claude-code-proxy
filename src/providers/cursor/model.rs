@@ -15,8 +15,6 @@ pub const CURSOR_LEGACY_MODELS: &[&str] = &[
     "cursor-composer-fast",
     "cursor-plan",
     "cursor-ask",
-    "composer-2.5",
-    "composer-2.5-fast",
 ];
 
 /// Agent mode derived from model prefix or name.
@@ -77,16 +75,16 @@ pub fn resolve_cursor_model(model: &str) -> Result<CursorModelResolution, String
                 mode: CursorAgentMode::Agent,
             })
         }
-        "cursor-plan" | "composer-2.5" => Ok(CursorModelResolution {
+        "cursor-plan" => Ok(CursorModelResolution {
             model_id: model.to_string(),
             mode: CursorAgentMode::Plan,
         }),
-        "cursor-ask" | "composer-2.5-fast" => Ok(CursorModelResolution {
+        "cursor-ask" => Ok(CursorModelResolution {
             model_id: model.to_string(),
             mode: CursorAgentMode::Ask,
         }),
         _ => Err(format!(
-            "unknown cursor model: {model}. Supported: cursor:<id>, cursor-plan:<id>, cursor-ask:<id>, cursor-agent"
+            "unknown cursor model: {model}. Supported: cursor:<id>, cursor-plan:<id>, cursor-ask:<id>, cursor-agent (composer-2.5 is served by cursorapi)"
         )),
     }
 }
@@ -171,12 +169,9 @@ mod tests {
     }
 
     #[test]
-    fn resolve_composer_models() {
-        let r = resolve_cursor_model("composer-2.5").unwrap();
-        assert_eq!(r.mode, CursorAgentMode::Plan);
-
-        let r = resolve_cursor_model("composer-2.5-fast").unwrap();
-        assert_eq!(r.mode, CursorAgentMode::Ask);
+    fn resolve_composer_models_moved_to_cursorapi() {
+        assert!(resolve_cursor_model("composer-2.5").is_err());
+        assert!(resolve_cursor_model("composer-2.5-fast").is_err());
     }
 
     #[test]

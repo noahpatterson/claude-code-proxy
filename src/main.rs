@@ -61,6 +61,11 @@ enum Commands {
         #[command(subcommand)]
         command: ProviderGroup,
     },
+    /// OpenAI-compatible Cursor local API (API for Cursor defaults)
+    Cursorapi {
+        #[command(subcommand)]
+        command: ProviderGroup,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -141,6 +146,7 @@ fn main() -> Result<()> {
         Commands::Cursor { command } => run_provider_cli("cursor", command),
         Commands::Grok { command } => run_provider_cli("grok", command),
         Commands::Merge { command } => run_provider_cli("merge", command),
+        Commands::Cursorapi { command } => run_provider_cli("cursorapi", command),
     }
 }
 
@@ -200,7 +206,7 @@ fn run_provider_cli(name: &str, command: ProviderGroup) -> Result<()> {
 
 fn print_models(registry: &Registry, full: bool) {
     let grouped = registry.grouped_models();
-    for provider in ["codex", "kimi", "grok", "cursor", "merge"] {
+    for provider in ["codex", "kimi", "grok", "cursor", "merge", "cursorapi"] {
         let Some(models) = grouped.get(provider) else {
             continue;
         };

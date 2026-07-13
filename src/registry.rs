@@ -25,6 +25,7 @@ pub const ANTHROPIC_STYLE_ALIASES: &[&str] = &[
 
 pub const CURSOR_PREFIXES: &[&str] = &["cursor:", "cursor-plan:", "cursor-ask:"];
 pub const MERGE_PREFIXES: &[&str] = &["merge:"];
+pub const CURSORAPI_PREFIXES: &[&str] = &["cursorapi:"];
 
 const CURSOR_LEGACY_MODELS: &[&str] = &[
     "cursor",
@@ -33,8 +34,6 @@ const CURSOR_LEGACY_MODELS: &[&str] = &[
     "cursor-composer-fast",
     "cursor-plan",
     "cursor-ask",
-    "composer-2.5",
-    "composer-2.5-fast",
 ];
 
 pub(crate) const CODEX_MODELS: &[&str] = &[
@@ -59,6 +58,17 @@ pub const MERGE_MODELS: &[&str] = &[
     "merge:anthropic/fable-5",
     "merge:anthropic/claude-sonnet-5",
     "merge:anthropic/claude-haiku-4-5-20251001",
+];
+
+/// OpenAI-compatible Cursor local API (API for Cursor) catalog.
+/// Bare `composer-2.5` / `composer-2.5-fast` are claimed here (not Connect cursor).
+pub const CURSORAPI_MODELS: &[&str] = &[
+    "composer-2.5",
+    "composer-2.5-fast",
+    "cursorapi:composer-2.5",
+    "cursorapi:composer-2.5-fast",
+    "cursorapi:grok-4.5",
+    "cursorapi:grok-4.5-fast",
 ];
 
 pub struct Registry {
@@ -90,6 +100,13 @@ impl Registry {
                 .map(|model| (*model).to_string())
                 .collect(),
         );
+        models.insert(
+            "cursorapi".into(),
+            CURSORAPI_MODELS
+                .iter()
+                .map(|model| (*model).to_string())
+                .collect(),
+        );
 
         let mut handlers = BTreeMap::new();
         for (name, entries) in &models {
@@ -99,6 +116,7 @@ impl Registry {
                 "cursor" => Arc::new(crate::providers::cursor::CursorProvider::new()),
                 "grok" => Arc::new(crate::providers::grok::GrokProvider::new()),
                 "merge" => Arc::new(crate::providers::merge::MergeProvider::new()),
+                "cursorapi" => Arc::new(crate::providers::cursorapi::CursorApiProvider::new()),
                 _ => Arc::new(PlaceholderProvider::new(name, entries.clone())),
             };
             handlers.insert(name.clone(), handler);
@@ -172,6 +190,9 @@ impl Registry {
         if is_merge_model(&normalized) {
             return self.handlers.get("merge").cloned();
         }
+        if is_cursorapi_model(&normalized) {
+            return self.handlers.get("cursorapi").cloned();
+        }
 
         for (name, models) in &self.models {
             if models.iter().any(|candidate| candidate == &normalized) {
@@ -224,6 +245,15 @@ pub fn is_merge_model(model: &str) -> bool {
         .any(|prefix| model.starts_with(prefix))
 }
 
+pub fn is_cursorapi_model(model: &str) -> bool {
+    if CURSORAPI_MODELS.contains(&model) {
+        return true;
+    }
+    CURSORAPI_PREFIXES
+        .iter()
+        .any(|prefix| model.starts_with(prefix))
+}
+
 struct PlaceholderProvider {
     name: &'static str,
     models: Vec<String>,
@@ -237,6 +267,7 @@ impl PlaceholderProvider {
             "cursor" => "cursor",
             "grok" => "grok",
             "merge" => "merge",
+            "cursorapi" => "cursorapi",
             _ => "codex",
         };
         Self { name, models }
@@ -260,6 +291,7 @@ impl Provider for PlaceholderProvider {
             "cursor" => &CURSOR_CLI,
             "grok" => &GROK_CLI,
             "merge" => &MERGE_CLI,
+            "cursorapi" => &CURSORAPI_CLI,
             _ => &CODEX_CLI,
         }
     }
@@ -320,6 +352,9 @@ const KIMI_CLI: PlaceholderCli = PlaceholderCli { provider: "kimi" };
 const CURSOR_CLI: PlaceholderCli = PlaceholderCli { provider: "cursor" };
 const GROK_CLI: PlaceholderCli = PlaceholderCli { provider: "grok" };
 const MERGE_CLI: PlaceholderCli = PlaceholderCli { provider: "merge" };
+const CURSORAPI_CLI: PlaceholderCli = PlaceholderCli {
+    provider: "cursorapi",
+};
 
 fn expand_codex_models() -> Vec<String> {
     let mut set = HashSet::new();
@@ -424,6 +459,33 @@ mod tests {
                 .unwrap()
                 .name(),
             "merge"
+        );
+    }
+
+    #[test]
+    fn composer_routes_to_cursorapi_not_connect_cursor() {
+        let registry = Registry::new(AliasProvider::Codex);
+        assert_eq!(
+            registry
+                .provider_for_model("composer-2.5", None)
+                .unwrap()
+                .name(),
+            "cursorapi"
+        );
+        assert_eq!(
+            registry
+                .provider_for_model("cursorapi:grok-4.5", None)
+                .unwrap()
+                .name(),
+            "cursorapi"
+        );
+        // Connect cursor still owns prefixed cursor: ids
+        assert_eq!(
+            registry
+                .provider_for_model("cursor:gpt-5.5", None)
+                .unwrap()
+                .name(),
+            "cursor"
         );
     }
 }

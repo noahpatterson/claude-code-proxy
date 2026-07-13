@@ -40,6 +40,7 @@ struct FileConfig {
     pub cursor: Option<CursorConfig>,
     pub grok: Option<GrokConfig>,
     pub merge: Option<MergeConfig>,
+    pub cursorapi: Option<CursorApiConfig>,
 }
 
 #[derive(Deserialize, Clone)]
@@ -94,6 +95,13 @@ struct GrokConfig {
 #[derive(Deserialize, Clone)]
 struct MergeConfig {
     /// Anthropic Messages-compatible base URL (Merge Gateway by default).
+    #[serde(rename = "baseUrl")]
+    pub base_url: Option<String>,
+}
+
+#[derive(Deserialize, Clone)]
+struct CursorApiConfig {
+    /// OpenAI-compatible base URL (API for Cursor by default).
     #[serde(rename = "baseUrl")]
     pub base_url: Option<String>,
 }
@@ -232,6 +240,9 @@ pub fn config_override_summary_lines(cfg: &LoadedConfig) -> Vec<String> {
     if env.contains_key("CCP_MERGE_BASE_URL") {
         out.push("merge.baseUrl (env)".to_string());
     }
+    if env.contains_key("CCP_CURSORAPI_BASE_URL") {
+        out.push("cursorapi.baseUrl (env)".to_string());
+    }
     if env
         .get("CCP_CODEX_REASONING_SUMMARY")
         .is_some_and(|raw| !raw.is_empty())
@@ -305,6 +316,22 @@ pub fn merge_base_url() -> String {
         return url;
     }
     "https://api-gateway.merge.dev/v1/anthropic".to_string()
+}
+
+/// Base URL for the OpenAI-compatible Cursor local API (API for Cursor).
+///
+/// Default: `http://127.0.0.1:8789/v1`. The client appends `/chat/completions`.
+pub fn cursorapi_base_url() -> String {
+    let env: HashMap<_, _> = std::env::vars().collect();
+    if let Some(raw) = env.get("CCP_CURSORAPI_BASE_URL") {
+        return raw.clone();
+    }
+    if let Some(cursorapi) = read_file_config(&paths::config_dir()).and_then(|f| f.cursorapi)
+        && let Some(url) = cursorapi.base_url
+    {
+        return url;
+    }
+    "http://127.0.0.1:8789/v1".to_string()
 }
 
 pub fn is_verbose() -> bool {

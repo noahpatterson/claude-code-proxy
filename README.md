@@ -2,8 +2,6 @@
 
 Claude Code, powered by **OpenAI**, **Kimi**, **Grok**, or **Cursor**.
 
-<img src="meta/claude-code-screenshot-2026-07.webp" alt="Claude Code running through claude-code-proxy" />
-
 [Quick start](#quick-start) · [Providers](#providers) ·
 [How it works](#how-it-works) · [Configuration](#configuration) ·
 [Switching models](#switching-models-and-backends) · [Limitations](#limitations)
@@ -342,12 +340,12 @@ ephemeral loopback callback. Headless hosts can use the OAuth device-code flow
 polls the same issuer. The proxy stores its own access and refresh tokens,
 refreshes them five minutes before expiry, and does not use `~/.grok/auth.json`.
 
-| Command            | What it does                          |
-| ------------------ | ------------------------------------- |
-| `grok auth login`  | Browser OAuth with a local callback   |
-| `grok auth device` | Device-code OAuth for headless hosts  |
-| `grok auth status` | Show token expiry and storage path    |
-| `grok auth logout` | Delete proxy-owned credentials        |
+| Command            | What it does                         |
+| ------------------ | ------------------------------------ |
+| `grok auth login`  | Browser OAuth with a local callback  |
+| `grok auth device` | Device-code OAuth for headless hosts |
+| `grok auth status` | Show token expiry and storage path   |
+| `grok auth logout` | Delete proxy-owned credentials       |
 
 ### Cursor Agent
 
@@ -407,6 +405,37 @@ Auth:
 | `cursor auth status` | Shows proxy-owned Cursor credential source and token expiry |
 | `cursor auth logout` | Clears proxy-owned Cursor credentials                       |
 
+## cursor api
+
+1. run _API for Cursor_
+2. start claude-code-proxy
+3. switch to cursor models with `cursorapi`
+
+### merge gateway anthropic provider
+
+```
+CCP_MERGE_AUTH_TOKEN="$(/opt/homebrew/bin/op read 'op://Personal/Merge/apikey')" \
+  ./target/release/claude-code-proxy serve --no-monitor
+```
+
+setup claude alias in `~/.zshrc`
+
+```
+# claude code proxy
+claude-cp() {
+   ANTHROPIC_BASE_URL="http://127.0.0.1:18765" \
+   ANTHROPIC_AUTH_TOKEN="anything" \
+   ANTHROPIC_DEFAULT_OPUS_MODEL="merge:anthropic/claude-opus-4-8" \
+   ANTHROPIC_DEFAULT_FABLE_MODEL="merge:anthropic/fable-5" \
+   ANTHROPIC_DEFAULT_SONNET_MODEL="merge:anthropic/claude-sonnet-5" \
+   CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1 \
+   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+   command claude "$@"
+}
+```
+
+start claude `claude-cp`
+
 ## How it works
 
 ```mermaid
@@ -437,9 +466,9 @@ sequenceDiagram
 
 | Command                                             | Description                 |
 | --------------------------------------------------- | --------------------------- |
-| [`serve`](#serve)                                   | Start the proxy and monitor |
+| `[serve](#serve)`                                   | Start the proxy and monitor |
 | `codex auth login` / `device` / `status` / `logout` | Codex OAuth management      |
-| `kimi  auth login` / `status` / `logout`            | Kimi OAuth management       |
+| `kimi auth login` / `status` / `logout`             | Kimi OAuth management       |
 | `cursor auth login` / `status` / `logout`           | Cursor OAuth management     |
 
 ---
@@ -737,8 +766,7 @@ sticky sessions or shared state before enabling continuation.
   sequence numbers so sorted filenames preserve emission order. Token and
   account headers are redacted, but prompt and tool content are intentionally
   preserved for debugging.
-  For the most complete debugging run, use `CCP_LOG_STDERR=1 CCP_LOG_VERBOSE=1
-CCP_TRAFFIC_LOG=1`.
+  For the most complete debugging run, use `CCP_LOG_STDERR=1 CCP_LOG_VERBOSE=1 CCP_TRAFFIC_LOG=1`.
 - `config.json` — optional configuration file (see table above). It lives at
   `~/.config/claude-code-proxy/config.json` on macOS,
   `${XDG_CONFIG_HOME:-$HOME/.config}/claude-code-proxy/config.json` on Linux,
@@ -778,12 +806,12 @@ points here.
 
 ### Choose a pattern
 
-| Goal | Pattern |
-| --- | --- |
-| Always use the proxy | Put proxy env in `~/.claude/settings.json` (see [Quick start](#4-point-claude-code-at-it)) |
-| Try one model once | Prefix `claude` with env vars, or use a shell alias |
-| Flip proxy on/off without editing JSON | Flag-file wrapper + toggle script |
-| Stay on the proxy, change model | `/model`, `--model`, or change `ANTHROPIC_MODEL` for new sessions |
+| Goal                                   | Pattern                                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Always use the proxy                   | Put proxy env in `~/.claude/settings.json` (see [Quick start](#4-point-claude-code-at-it)) |
+| Try one model once                     | Prefix `claude` with env vars, or use a shell alias                                        |
+| Flip proxy on/off without editing JSON | Flag-file wrapper + toggle script                                                          |
+| Stay on the proxy, change model        | `/model`, `--model`, or change `ANTHROPIC_MODEL` for new sessions                          |
 
 ### One-shot launch and aliases
 
@@ -991,7 +1019,7 @@ supported shape.
 - **Session title generation:** Claude Code's parallel title-gen request is
   forwarded upstream like any other structured-output request. This costs a
   handful of tokens per session rather than being stubbed.
-- **Codex — `output_config.format`:** translated to Responses API `text.format`
+- **Codex —** `output_config.format`**:** translated to Responses API `text.format`
   (json_schema with `strict: true`); other Anthropic-specific `output_config`
   fields are dropped.
 - **Cursor — protobuf bundle dependency:** the provider speaks Cursor's
