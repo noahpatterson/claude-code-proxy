@@ -1,5 +1,10 @@
 # claude-code-proxy
 
+# THIS IS A FORK: Custom features added
+
+- Added the ability to connect to merge gateway and run anthropic models through it `/model merge:anthropic/claude-opus-4-8`
+- Added the ability to connect to a local cursor api proxy, running with [API for Cursor](https://github.com/standardagents/composer-api) because the normal method wasn't working with my subscription. In Claude code, `/model cursorapi:grok-4.5`
+
 Claude Code, powered by **OpenAI**, **Kimi**, **Grok**, or **Cursor**.
 
 <img src="meta/claude-code-screenshot-2026-07.webp" alt="Claude Code running through claude-code-proxy" />
