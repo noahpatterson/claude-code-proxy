@@ -1,5 +1,12 @@
 # claude-code-proxy
 
+## THIS IS A FORK: Custom features added
+
+- Added the ability to connect to merge gateway and run anthropic models through it /model merge:anthropic/claude-opus-4-8
+- Added the ability to connect to a local cursor api proxy, running with API for Cursor because the normal method wasn't working with my subscription. In Claude code, /model cursorapi:grok-4.5
+- to start the proxy with merge gateway models `CCP_MERGE_AUTH_TOKEN="$(/opt/homebrew/bin/op read 'op://Personal/Merge/apikey')" \
+./target/release/claude-code-proxy serve` **note I use the 1password CLI to stream in my apikey, you can change that setting to support the method you use**
+
 Claude Code, powered by **OpenAI**, **Kimi**, **Grok**, or **Cursor**.
 
 [Quick start](#quick-start) · [Providers](#providers) ·
